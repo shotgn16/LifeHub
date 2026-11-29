@@ -24,6 +24,10 @@ on the add-on page. That file is a shorter version of this one.
   - Home Assistant list sync only runs on the phone when Home Assistant is set up.
   - The advice to set LifeHub's battery use to Unrestricted is gone: Optimised is fine.
 
+### Fixed
+- Phone app: the background check is scheduled straight after first-time setup (it used to wait
+  until the app was opened again).
+
 ## [3.2.2] – 2026-11-27
 
 ### Added

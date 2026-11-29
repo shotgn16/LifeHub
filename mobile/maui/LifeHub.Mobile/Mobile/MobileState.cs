@@ -18,7 +18,7 @@ public sealed class MobileState
     public MobileMode Mode
     {
         get => Enum.TryParse<MobileMode>(Preferences.Default.Get("mode", ""), out var m) ? m : MobileMode.None;
-        set { Preferences.Default.Set("mode", value.ToString()); ModeChanged?.Invoke(); }
+        set { Preferences.Default.Set("mode", value.ToString()); PhoneJobs.Schedule(this); ModeChanged?.Invoke(); }
     }
 
     public string ServerUrl

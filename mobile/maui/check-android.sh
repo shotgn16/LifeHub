@@ -68,8 +68,14 @@ echo "::notice::LifeHub opened and is still running"
 # Battery: put the app in the background, check it's quiet and its scheduled check waits for a decent battery,
 # then bring it back and make sure it comes back to life.
 adb shell input keyevent KEYCODE_HOME; sleep 40
-job=$(adb shell dumpsys jobscheduler | grep -A40 "u0a[0-9]*/7001" | head -40)
-echo "$job" | grep -qE "BATTERY_NOT_LOW" && echo "::notice::Background check waits for a decent battery" || echo "::warning::Background check doesn't wait for battery: $(echo "$job" | grep -iE "constraint|Required" | head -3 | tr '\n' ' ')"
+job=$(adb shell dumpsys jobscheduler $PKG | grep -E "JOB #|Required constraints|Satisfied constraints|Periodic|flex" | head -12)
+echo "----- scheduled check -----"; echo "$job"
+if echo "$job" | grep -q "JOB #"; then
+  echo "$job" | grep -q "BATTERY_NOT_LOW" && echo "::notice::Background check is scheduled and waits for a decent battery" \
+    || echo "::warning::Background check is scheduled but doesn't wait for battery"
+else
+  echo "::error::No background check is scheduled after setting up"; exit 1
+fi
 cpu=$(adb shell top -b -n 1 -p "$(adb shell pidof $PKG)" | tail -1 | awk '{print $9}')
 echo "::notice::CPU use in the background: ${cpu}%"
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 12
