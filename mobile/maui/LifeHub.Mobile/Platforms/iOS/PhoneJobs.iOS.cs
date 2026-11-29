@@ -8,8 +8,9 @@ public sealed partial class PhoneJobs
     public const string RefreshTask = "io.github.shotgn16.lifehub.refresh";
     private static int _minutes = 15;
 
-    static partial void PlatformScheduleImpl(int minutes)
+    static partial void PlatformScheduleImpl(int minutes, bool saveBattery, bool wifiOnly)
     {
+        // iOS handles battery and Wi-Fi itself (Low Power Mode pauses background refresh); RunBackgroundAsync skips too.
         _minutes = minutes;
         BGTaskScheduler.Shared.Cancel(RefreshTask);
         if (minutes <= 0) return;
@@ -24,7 +25,7 @@ public sealed partial class PhoneJobs
         {
             var cts = new CancellationTokenSource();
             task.ExpirationHandler = () => cts.Cancel();
-            PlatformScheduleImpl(_minutes);    // next time
+            PlatformScheduleImpl(_minutes, true, false);    // next time
             _ = Task.Run(async () =>
             {
                 var ok = true;

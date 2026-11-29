@@ -100,8 +100,10 @@ If your phone refuses with a message about an **unverified developer**, either:
 ### Turning on the extras
 
 - **Background checks:** in the app, **This phone → In the background**.
-- **Battery.** If notifications arrive late, go to **Settings → Apps → LifeHub → App battery
-  usage** and choose **Unrestricted**.
+- **Battery.** LifeHub is built to use very little: when it's closed, only the scheduled check
+  runs, and **Save battery** (on by default) makes it wait while the battery is low or Battery
+  Saver is on. Leave **Settings → Apps → LifeHub → App battery usage** on **Optimised**. Choose
+  **Unrestricted** only if checks stop altogether.
 
 ### Updates keep the same signature only with your own key
 

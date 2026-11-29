@@ -6,7 +6,8 @@ namespace LifeHub.Mobile.Mobile;
 /// What the phone does by itself.
 /// <list type="bullet">
 /// <item>While the app is open (on its own): LifeHub's usual background jobs — email every few minutes, reminders,
-/// Home Assistant lists — exactly as on a server (Settings → Background tasks).</item>
+/// Home Assistant lists — exactly as on a server (Settings → Background tasks). They stop as soon as the app goes
+/// into the background, so nothing keeps waking the phone; the scheduled check below takes over.</item>
 /// <item>When the app is opened: check email straight away (and, connected to a server, fetch its notifications).</item>
 /// <item>When the app is closed: a background check every 15/30/60 minutes on Android (JobScheduler), and whenever
 /// iOS allows on iPhone and iPad (Background App Refresh). Settings → This phone.</item>
@@ -41,15 +42,51 @@ public sealed partial class PhoneJobs
             _ = Task.Run(() => _sp.GetRequiredService<ServerClient>().CheckAsync(openedApp: true));
     }
 
+    private IEnumerable<IHostedService> InAppJobs()
+    {
+        yield return _sp.GetRequiredService<EmailSyncService>();
+        yield return _sp.GetRequiredService<AutomationService>();
+        // Home Assistant lists only when Home Assistant is set up (otherwise it would just wake up to do nothing).
+        if (_sp.GetRequiredService<HomeAssistantClient>().IsConfigured) yield return _sp.GetRequiredService<HaListSyncService>();
+    }
+
     private void StartInAppJobs()
     {
         if (_started) return;
         _started = true;
-        foreach (var job in new IHostedService[]
-                 {
-                     _sp.GetRequiredService<EmailSyncService>(), _sp.GetRequiredService<AutomationService>(), _sp.GetRequiredService<HaListSyncService>()
-                 })
-            _ = job.StartAsync(CancellationToken.None);
+        _running = InAppJobs().ToList();
+        foreach (var job in _running) _ = job.StartAsync(CancellationToken.None);
+    }
+
+    private List<IHostedService> _running = new();
+
+    /// <summary>The app went into the background: stop the in-app jobs (Android's scheduled check takes over).</summary>
+    public void AppSleeping()
+    {
+        if (!_started) return;
+        _started = false;
+        var jobs = _running;
+        _running = new();
+        _ = Task.Run(async () =>
+        {
+            foreach (var job in jobs)
+                try { await job.StopAsync(CancellationToken.None); } catch { /* stopping is best effort */ }
+        });
+    }
+
+    /// <summary>Why a background check should wait to save battery, or null to go ahead.</summary>
+    public string? BatteryReasonToWait()
+    {
+        if (!_state.SaveBattery) return null;
+        try
+        {
+            var battery = Battery.Default;
+            var charging = battery.State is BatteryState.Charging or BatteryState.Full;
+            if (battery.EnergySaverStatus == EnergySaverStatus.On && !charging) return "Battery Saver is on";
+            if (battery.ChargeLevel is >= 0 and < 0.15 && !charging) return "the battery is low";
+        }
+        catch { /* not available: go ahead */ }
+        return null;
     }
 
     /// <summary>The background check (Android job / iOS refresh): runs once, quickly, then finishes.</summary>
@@ -58,6 +95,11 @@ public sealed partial class PhoneJobs
         try
         {
             MauiProgram.UseThePhonesPerson(_sp);
+            if (BatteryReasonToWait() is { } reason)
+            {
+                LastBackgroundRun = $"{DateTime.Now:ddd HH:mm} — skipped: {reason}";
+                return;
+            }
             if (_state.Mode == MobileMode.Device)
             {
                 using var system = UserScope.AsSystem();
@@ -76,8 +118,8 @@ public sealed partial class PhoneJobs
     }
 
     /// <summary>(Re)schedules the background check to match Settings → This phone.</summary>
-    public static void Schedule(MobileState state) => PlatformSchedule(state.Mode == MobileMode.None ? 0 : state.BackgroundMinutes);
+    public static void Schedule(MobileState state) =>
+        PlatformScheduleImpl(state.Mode == MobileMode.None ? 0 : state.BackgroundMinutes, state.SaveBattery, state.WifiOnly);
 
-    static partial void PlatformScheduleImpl(int minutes);
-    private static void PlatformSchedule(int minutes) => PlatformScheduleImpl(minutes);
+    static partial void PlatformScheduleImpl(int minutes, bool saveBattery, bool wifiOnly);
 }

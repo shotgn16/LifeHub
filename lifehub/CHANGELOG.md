@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.2.3
+- Phone app: much better battery life on Android — nothing runs while the app is closed except the
+  background check, which now waits when the battery is low or Battery Saver is on.
+
 ## 3.2.2
 - **Memory** is now in the menu: add things and see everything LifeHub knows.
 - A **Remember** button in the Ask box, and `/remember` on Telegram, save things straight to memory.

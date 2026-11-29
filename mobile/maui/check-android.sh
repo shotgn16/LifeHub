@@ -64,3 +64,14 @@ if [ -z "$running" ]; then
   echo "::error::LifeHub isn't running any more (crashed)"; exit 1
 fi
 echo "::notice::LifeHub opened and is still running"
+
+# Battery: put the app in the background, check it's quiet and its scheduled check waits for a decent battery,
+# then bring it back and make sure it comes back to life.
+adb shell input keyevent KEYCODE_HOME; sleep 40
+job=$(adb shell dumpsys jobscheduler | grep -A40 "u0a[0-9]*/7001" | head -40)
+echo "$job" | grep -qE "BATTERY_NOT_LOW" && echo "::notice::Background check waits for a decent battery" || echo "::warning::Background check doesn't wait for battery: $(echo "$job" | grep -iE "constraint|Required" | head -3 | tr '\n' ' ')"
+cpu=$(adb shell top -b -n 1 -p "$(adb shell pidof $PKG)" | tail -1 | awk '{print $9}')
+echo "::notice::CPU use in the background: ${cpu}%"
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 12
+shot 4-resumed
+[ -n "$(adb shell pidof $PKG)" ] && echo "::notice::LifeHub came back after being in the background" || { echo "::error::LifeHub didn't survive going into the background"; exit 1; }

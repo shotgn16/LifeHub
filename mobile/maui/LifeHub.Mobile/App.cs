@@ -34,8 +34,17 @@ public sealed class App : Application
         base.OnStart();
     }
 
+    /// <summary>The app went into the background: stop everything that would keep waking the phone.</summary>
+    protected override void OnSleep()
+    {
+        _sp.GetRequiredService<PhoneJobs>().AppSleeping();
+        if (Windows.Count > 0 && Windows[0].Page is IWebViewPage page) PlatformWebView.Pause(page.WebView);
+        base.OnSleep();
+    }
+
     protected override void OnResume()
     {
+        if (Windows.Count > 0 && Windows[0].Page is IWebViewPage page) PlatformWebView.Resume(page.WebView);
         _sp.GetRequiredService<PhoneJobs>().AppOpened();
         // Connected to a server: the page's live connection dropped while the app was in the background — restore it.
         if (Windows.Count > 0 && Windows[0].Page is ServerPage server) _ = server.ResumedAsync();

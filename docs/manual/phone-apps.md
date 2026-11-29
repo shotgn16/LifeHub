@@ -59,8 +59,13 @@ running it — for Home Assistant, the add-on's port) and your **API key** (**Se
 
 - **Check whenever I open the app** — email (or, connected, your LifeHub's news) straight away.
 - **When the app is closed, check** every 15 minutes, 30 minutes, hour, 3 hours, or never.
-  - **Android** runs it at most every 15 minutes and may wait a little to save battery. If checks stop, set
-    LifeHub's battery use to **Unrestricted** (Settings → Apps → LifeHub → App battery usage).
+  - **Android** runs it at most every 15 minutes. Every 30 or 60 minutes uses less battery and is plenty for most
+    people.
+- **Save battery** (on by default): checks wait while the battery is low or Battery Saver is on, and Android fits
+  them in when the phone is awake anyway instead of waking it just for LifeHub.
+- **Only check on Wi-Fi**: skip checks on mobile data.
+- While the app is closed, that check is the **only** thing LifeHub does: email checks, reminders and the page itself
+  stop until you open it again. Leave Android's battery setting for LifeHub on **Optimised** (the default).
   - **iPhone and iPad** decide when to run it themselves (they learn when you use the app), so it's roughly that
     often at best. Keep **Background App Refresh** on for LifeHub.
 - On its own, what runs **while the app is open** (email every 10 minutes, reminders, Home Assistant lists) is in

@@ -47,9 +47,15 @@
             <option value="0">never</option>
         </select>
         <div class="help">@(DeviceInfo.Platform == DevicePlatform.Android
-            ? "Android runs it at most every 15 minutes, and may wait a little longer to save battery. If checks stop, set LifeHub's battery use to Unrestricted in Android's settings."
+            ? "Android runs it at most every 15 minutes. Less often uses less battery — every 30 or 60 minutes is plenty for most people."
             : "iPhone and iPad decide when to run it (they learn when you use the app), so it's roughly this often at best. Background App Refresh must be on for LifeHub in iOS Settings.")</div>
     </div>
+    <label class="check"><input type="checkbox" checked="@State.SaveBattery" @onchange="e => SetSaveBattery((bool)e.Value!)" />
+        Save battery — wait while the battery is low or Battery Saver is on, and fit checks in when the phone is awake anyway</label>
+    <label class="check"><input type="checkbox" checked="@State.WifiOnly" @onchange="e => SetWifiOnly((bool)e.Value!)" />
+        Only check on Wi-Fi</label>
+    <p class="small muted">While the app is closed, this check is the only thing LifeHub does — everything else stops until you open it again.
+        @(DeviceInfo.Platform == DevicePlatform.Android ? "Leave LifeHub's battery use on Optimised (the default) in Android's settings." : "")</p>
     @if (!string.IsNullOrEmpty(Jobs.LastBackgroundRun)) { <p class="small muted">Last background check: @Jobs.LastBackgroundRun</p> }
     @if (State.Mode == MobileMode.Device) { <p class="small muted">What runs while the app is open (email interval, reminders, Home Assistant) is in <a href="settings?tab=background">Settings → Background tasks</a>.</p> }
 </div>
@@ -117,6 +123,8 @@
     }
 
     private void SetMinutes(int minutes) => State.BackgroundMinutes = minutes;
+    private void SetSaveBattery(bool on) => State.SaveBattery = on;
+    private void SetWifiOnly(bool on) => State.WifiOnly = on;
 
     private async Task AllowNotifications()
     {

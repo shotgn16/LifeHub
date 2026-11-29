@@ -40,6 +40,23 @@ public sealed class MobileState
         set { Preferences.Default.Set("bgMinutes", value <= 0 ? 0 : Math.Max(15, value)); PhoneJobs.Schedule(this); }
     }
 
+    /// <summary>
+    /// Save battery (on by default): background checks wait while the battery is low or Battery Saver is on, and Android
+    /// may run them together with other apps' work instead of waking the phone just for LifeHub.
+    /// </summary>
+    public bool SaveBattery
+    {
+        get => Preferences.Default.Get("saveBattery", true);
+        set { Preferences.Default.Set("saveBattery", value); PhoneJobs.Schedule(this); }
+    }
+
+    /// <summary>Only check in the background on Wi-Fi (mobile data uses more battery).</summary>
+    public bool WifiOnly
+    {
+        get => Preferences.Default.Get("wifiOnly", false);
+        set { Preferences.Default.Set("wifiOnly", value); PhoneJobs.Schedule(this); }
+    }
+
     /// <summary>Check email (and the server's notifications) whenever the app is opened.</summary>
     public bool CheckOnOpen
     {

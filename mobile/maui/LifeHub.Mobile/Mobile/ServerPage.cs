@@ -7,12 +7,13 @@ namespace LifeHub.Mobile.Mobile;
 /// Connected to a LifeHub server: shows it full screen, signed in with your API key. When it can't be reached the
 /// offline screen (offline.html) shows the saved copy and lets you add and tick things; they're sent later.
 /// </summary>
-public sealed class ServerPage : ContentPage
+public sealed class ServerPage : ContentPage, IWebViewPage
 {
     private readonly IServiceProvider _sp;
     private readonly MobileState _state;
     private readonly ServerClient _client;
     private readonly WebView _web = new();
+    View IWebViewPage.WebView => _web;
     private bool _offline;
 
     public ServerPage(IServiceProvider sp)

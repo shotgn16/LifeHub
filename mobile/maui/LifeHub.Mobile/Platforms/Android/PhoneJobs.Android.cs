@@ -8,17 +8,23 @@ public sealed partial class PhoneJobs
 {
     private const int JobId = 7001;
 
-    static partial void PlatformScheduleImpl(int minutes)
+    static partial void PlatformScheduleImpl(int minutes, bool saveBattery, bool wifiOnly)
     {
         var ctx = Platform.AppContext;
         var scheduler = (JobScheduler)ctx.GetSystemService(Context.JobSchedulerService)!;
         if (minutes <= 0) { scheduler.Cancel(JobId); return; }
         var existing = scheduler.GetPendingJob(JobId);
         var interval = (long)TimeSpan.FromMinutes(Math.Max(15, minutes)).TotalMilliseconds;
-        if (existing is not null && existing.IntervalMillis == interval) return;
+        // Saving battery: let Android run the check any time in the second half of each interval, so it can batch it
+        // with other apps' work instead of waking the phone just for LifeHub.
+        var flex = saveBattery ? interval / 2 : (long)TimeSpan.FromMinutes(5).TotalMilliseconds;
+        var network = wifiOnly ? NetworkType.Unmetered : NetworkType.Any;
+        if (existing is not null && existing.IntervalMillis == interval && existing.FlexMillis == flex &&
+            existing.IsRequireBatteryNotLow == saveBattery && existing.NetworkType == network) return;
         var job = new JobInfo.Builder(JobId, new ComponentName(ctx, Java.Lang.Class.FromType(typeof(LifeHubJobService))))
-            .SetPeriodic(interval)
-            .SetRequiredNetworkType(NetworkType.Any)
+            .SetPeriodic(interval, flex)
+            .SetRequiredNetworkType(network)
+            .SetRequiresBatteryNotLow(saveBattery)
             .SetPersisted(true)
             .Build();
         scheduler.Schedule(job);
@@ -33,7 +39,8 @@ public sealed class LifeHubJobService : JobService
 
     public override bool OnStartJob(JobParameters? args)
     {
-        _cts = new CancellationTokenSource(TimeSpan.FromMinutes(8));
+        // A short, firm limit: a check that hangs (a slow mail server) mustn't keep the phone awake.
+        _cts = new CancellationTokenSource(TimeSpan.FromMinutes(3));
         var cts = _cts;
         _ = Task.Run(async () =>
         {

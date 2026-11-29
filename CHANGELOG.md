@@ -9,6 +9,21 @@ on the add-on page. That file is a shorter version of this one.
 
 ## [Unreleased]
 
+## [3.2.3] – Unreleased
+
+### Changed
+- **Phone app 2.1.3 uses much less battery on Android.**
+  - When the app goes into the background, everything it runs while open (email checks, reminders,
+    Home Assistant sync) stops, and the page and its scripts are paused — including, when connected
+    to a server, the live connection's keep-alive messages. Only the scheduled check runs.
+  - **Save battery** (This phone → In the background, on by default): the check waits while the
+    battery is low or Battery Saver is on, and Android may run it alongside other apps' work instead
+    of waking the phone just for LifeHub.
+  - **Only check on Wi-Fi** option.
+  - A background check now gives up after 3 minutes (was 8) if a mail server is slow.
+  - Home Assistant list sync only runs on the phone when Home Assistant is set up.
+  - The advice to set LifeHub's battery use to Unrestricted is gone: Optimised is fine.
+
 ## [3.2.2] – 2026-11-27
 
 ### Added
