@@ -9,7 +9,7 @@ on the add-on page. That file is a shorter version of this one.
 
 ## [Unreleased]
 
-## [3.2.3] – Unreleased
+## [3.2.3] – 2026-11-29
 
 ### Changed
 - **Phone app 2.1.3 uses much less battery on Android.**
@@ -623,7 +623,8 @@ and existing Shortcuts and automations keep working.
   - Nightly backups.
 - Runs as a Home Assistant add-on (ingress), with Docker, or on Plesk (Docker, .NET Toolkit or IIS).
 
-[Unreleased]: https://github.com/Shotgn16/LifeHub/compare/v3.2.2...HEAD
+[Unreleased]: https://github.com/Shotgn16/LifeHub/compare/v3.2.3...HEAD
+[3.2.3]: https://github.com/Shotgn16/LifeHub/compare/v3.2.2...v3.2.3
 [3.2.2]: https://github.com/Shotgn16/LifeHub/compare/v3.2.1...v3.2.2
 [3.2.1]: https://github.com/Shotgn16/LifeHub/compare/v3.2.0...v3.2.1
 [3.2.0]: https://github.com/Shotgn16/LifeHub/compare/v3.1.0...v3.2.0
